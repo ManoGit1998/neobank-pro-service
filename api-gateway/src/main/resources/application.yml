@@ -1,0 +1,139 @@
+server:
+  port: 2000
+
+spring:
+  application:
+    name: api-gateway
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+  cloud:
+    gateway:
+      # Disable auto service-discovery-based routing; we define routes explicitly below
+      discovery:
+        locator:
+          enabled: false
+
+      # ── Global CORS (applies to all routes) ──────────────────────────────
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "${CORS_ORIGINS:http://localhost:3000}"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+
+      # ── Routes ─────────────────────────────────────────────────────────────
+      routes:
+
+        # AUTH SERVICE — public auth endpoints get a stricter rate limit (brute-force protection)
+        - id: auth-service-public
+          uri: ${AUTH_SERVICE_URL:http://localhost:2001}
+          predicates:
+            - Path=/api/v1/auth/login,/api/v1/auth/register,/api/v1/auth/refresh
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 5      # tokens added per second
+                redis-rate-limiter.burstCapacity: 10      # max burst
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - AddRequestHeader=X-Gateway-Source, neobank-api-gateway
+
+        # AUTH SERVICE — authenticated endpoints (logout, change-password) go through JWT filter
+        - id: auth-service-secured
+          uri: ${AUTH_SERVICE_URL:http://localhost:2001}
+          predicates:
+            - Path=/api/v1/auth/logout,/api/v1/auth/change-password
+          filters:
+            - name: JwtAuthenticationFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userKeyResolver}"
+            - AddRequestHeader=X-Gateway-Source, neobank-api-gateway
+
+        # ACCOUNT SERVICE — fully secured, standard rate limit
+        - id: account-service
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:2002}
+          predicates:
+            - Path=/api/v1/accounts/**
+          filters:
+            - name: JwtAuthenticationFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userKeyResolver}"
+            - AddRequestHeader=X-Gateway-Source, neobank-api-gateway
+
+        # TRANSACTION SERVICE — fully secured, standard rate limit
+        - id: transaction-service
+          uri: ${TRANSACTION_SERVICE_URL:http://localhost:2003}
+          predicates:
+            - Path=/api/v1/transactions/**
+          filters:
+            - name: JwtAuthenticationFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 30
+                redis-rate-limiter.burstCapacity: 60
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userKeyResolver}"
+            - AddRequestHeader=X-Gateway-Source, neobank-api-gateway
+
+        # LOAN SERVICE — fully secured, standard rate limit
+        - id: loan-service
+          uri: ${LOAN_SERVICE_URL:http://localhost:2004}
+          predicates:
+            - Path=/api/v1/loans/**
+          filters:
+            - name: JwtAuthenticationFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userKeyResolver}"
+            - AddRequestHeader=X-Gateway-Source, neobank-api-gateway
+
+      # ── HTTP client timeouts ─────────────────────────────────────────────
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 10s
+
+# JWT — must match the SAME secret used by Auth Service to validate signatures
+app:
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: when-authorized
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    com.neobank.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO

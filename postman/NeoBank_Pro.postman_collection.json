@@ -1,0 +1,318 @@
+{
+  "info": {
+    "name": "NeoBank Pro - Full Stack Demo",
+    "description": "End-to-end demo flow: register -> login -> create accounts -> transfer -> apply for a loan -> approve -> disburse -> check notifications and audit trail. All requests go through the API Gateway on port 8080. Run requests top to bottom in order on first use.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "userUuid", "value": "" },
+    { "key": "fromAccount", "value": "" },
+    { "key": "toAccount", "value": "" },
+    { "key": "idempotencyKey", "value": "" },
+    { "key": "loanRef", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json().data;",
+              "pm.collectionVariables.set('accessToken', data.accessToken);",
+              "pm.collectionVariables.set('refreshToken', data.refreshToken);",
+              "pm.collectionVariables.set('userUuid', data.userUuid);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"john.doe@neobank.com\",\n  \"password\": \"Secure@123\",\n  \"phoneNumber\": \"9876543210\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json().data;",
+              "pm.collectionVariables.set('accessToken', data.accessToken);",
+              "pm.collectionVariables.set('refreshToken', data.refreshToken);",
+              "pm.collectionVariables.set('userUuid', data.userUuid);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.doe@neobank.com\",\n  \"password\": \"Secure@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json().data;",
+              "pm.collectionVariables.set('accessToken', data.accessToken);",
+              "pm.collectionVariables.set('refreshToken', data.refreshToken);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Accounts",
+      "item": [
+        {
+          "name": "Create Account (Savings)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json().data;",
+              "pm.collectionVariables.set('fromAccount', data.accountNumber);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"currency\": \"INR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Second Account (for transfer destination)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json().data;",
+              "pm.collectionVariables.set('toAccount', data.accountNumber);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"CURRENT\",\n  \"currency\": \"INR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Accounts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/accounts/my"
+          }
+        },
+        {
+          "name": "Deposit Initial Funds (run as a MANAGER token - see seed-promote-role.sql in repo root)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/transactions/deposit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toAccount\": \"{{fromAccount}}\",\n  \"amount\": 5000.00,\n  \"currency\": \"INR\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Transactions",
+      "item": [
+        {
+          "name": "Transfer Funds (idempotent)",
+          "event": [{
+            "listen": "prerequest",
+            "script": { "exec": [
+              "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/transactions/transfer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccount\": \"{{fromAccount}}\",\n  \"toAccount\": \"{{toAccount}}\",\n  \"amount\": 250.00,\n  \"currency\": \"INR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Retry SAME Transfer (proves idempotency - run immediately after above, unchanged)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/transactions/transfer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccount\": \"{{fromAccount}}\",\n  \"toAccount\": \"{{toAccount}}\",\n  \"amount\": 250.00,\n  \"currency\": \"INR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Transaction History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/transactions/my"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Loans",
+      "item": [
+        {
+          "name": "Apply for a Loan",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const data = pm.response.json().data;",
+              "pm.collectionVariables.set('loanRef', data.applicationRef);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/loans/apply",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanType\": \"PERSONAL\",\n  \"principalAmount\": 50000,\n  \"tenureMonths\": 12,\n  \"disbursementAccount\": \"{{fromAccount}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Loan Applications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/loans/my"
+          }
+        },
+        {
+          "name": "Try Disburse Without Approval (expect 409 CONFLICT)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/loans/{{loanRef}}/disburse"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Manager Actions (login as a promoted MANAGER user - see seed-promote-role.sql, then re-login and swap accessToken)",
+      "item": [
+        {
+          "name": "View Pending Loan Applications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/loans/pending"
+          }
+        },
+        {
+          "name": "Approve Loan",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/loans/{{loanRef}}/approve"
+          }
+        },
+        {
+          "name": "Disburse Loan",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/loans/{{loanRef}}/disburse"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Notifications & Audit",
+      "item": [
+        {
+          "name": "Get My Notifications (direct - port 8086, not yet gatewayed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-User-Id", "value": "{{userUuid}}" },
+              { "key": "X-User-Role", "value": "CUSTOMER" },
+              { "key": "X-User-Email", "value": "john.doe@neobank.com" }
+            ],
+            "url": "http://localhost:8086/api/v1/notifications/my"
+          }
+        },
+        {
+          "name": "Get Audit Trail for a Transaction (direct - port 8087, requires ADMIN/MANAGER headers)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-User-Id", "value": "some-admin-uuid" },
+              { "key": "X-User-Role", "value": "ADMIN" },
+              { "key": "X-User-Email", "value": "admin@neobank.com" }
+            ],
+            "url": "http://localhost:8087/api/v1/audit/user/{{userUuid}}"
+          }
+        }
+      ]
+    }
+  ]
+}

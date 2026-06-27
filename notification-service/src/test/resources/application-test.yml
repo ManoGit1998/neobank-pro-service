@@ -1,0 +1,16 @@
+spring:
+  data:
+    mongodb:
+      # de.flapdoodle.embed.mongo auto-configures an embedded Mongo for tests
+      # when no explicit URI override forces a real connection — Spring Boot's
+      # test autoconfiguration handles this via the dependency on the classpath.
+      database: neobank_notifications_test
+
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers:localhost:9092}
+
+app:
+  kafka:
+    topics:
+      txn-events: txn-events-test
+      txn-events-dlt: txn-events-test.DLT

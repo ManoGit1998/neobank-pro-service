@@ -1,0 +1,13 @@
+spring:
+  data:
+    mongodb:
+      database: neobank_audit_test
+
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers:localhost:9092}
+
+app:
+  kafka:
+    topics:
+      txn-events: txn-events-audit-test
+      txn-events-dlt: txn-events-audit-test.DLT
