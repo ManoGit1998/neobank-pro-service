@@ -1,0 +1,4 @@
+com\neobank\gateway\RouteValidatorTest.class
+com\neobank\gateway\JwtUtilTest.class
+com\neobank\gateway\JwtAuthenticationFilterTest.class
+com\neobank\gateway\RateLimiterConfigTest.class

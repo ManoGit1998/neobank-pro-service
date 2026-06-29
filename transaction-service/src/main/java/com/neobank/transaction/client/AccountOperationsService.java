@@ -72,4 +72,5 @@ public class AccountOperationsService {
         log.error("Circuit breaker fallback triggered for CREDIT on account={}: {}", accountNumber, t.getMessage());
         return CompletableFuture.failedFuture(new AccountServiceUnavailableException(accountNumber));
     }
+
 }

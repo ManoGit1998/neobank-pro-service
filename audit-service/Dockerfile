@@ -19,7 +19,7 @@ COPY --from=build /app/target/audit-service-*.jar app.jar
 RUN chown neobank:neobank app.jar
 USER neobank
 
-EXPOSE 8087
+EXPOSE 2006
 
 ENTRYPOINT ["java", \
   "-XX:+UseContainerSupport", \

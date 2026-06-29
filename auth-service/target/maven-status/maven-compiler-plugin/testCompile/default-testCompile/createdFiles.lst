@@ -1,0 +1,4 @@
+com\neobank\auth\AuthControllerIntegrationTest.class
+com\neobank\auth\RefreshTokenServiceTest.class
+com\neobank\auth\AuthServiceImplTest.class
+com\neobank\auth\JwtServiceTest.class

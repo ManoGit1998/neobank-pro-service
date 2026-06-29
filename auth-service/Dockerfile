@@ -26,7 +26,7 @@ COPY --from=build /app/target/auth-service-*.jar app.jar
 RUN chown neobank:neobank app.jar
 USER neobank
 
-EXPOSE 8081
+EXPOSE 2001
 
 # JVM tuning for containers (Java 21 container-aware)
 ENTRYPOINT ["java", \
