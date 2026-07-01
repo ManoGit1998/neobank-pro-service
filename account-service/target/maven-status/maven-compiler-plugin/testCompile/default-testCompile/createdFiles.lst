@@ -1,0 +1,3 @@
+com\neobank\account\AccountConcurrencyTest.class
+com\neobank\account\AccountControllerIntegrationTest.class
+com\neobank\account\AccountServiceImplTest.class

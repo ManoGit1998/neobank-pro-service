@@ -1,0 +1,5 @@
+com\neobank\loan\LoanControllerIntegrationTest.class
+com\neobank\loan\EmiCalculatorTest.class
+com\neobank\loan\LoanStatusTest.class
+com\neobank\loan\LoanServiceImplTest.class
+com\neobank\loan\LoanApplicationTest.class

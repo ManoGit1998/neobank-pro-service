@@ -19,7 +19,7 @@ COPY --from=build /app/target/loan-service-*.jar app.jar
 RUN chown neobank:neobank app.jar
 USER neobank
 
-EXPOSE 8085
+EXPOSE 2004
 
 ENTRYPOINT ["java", \
   "-XX:+UseContainerSupport", \

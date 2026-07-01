@@ -16,13 +16,13 @@ version: '3.9'
 # fast thanks to Docker layer caching.
 #
 # Service URLs once everything is healthy:
-#   API Gateway (the only one a real client should call)  -> http://localhost:8080
-#   Auth Service          (direct, for debugging) -> http://localhost:8081
-#   Account Service       (direct, for debugging) -> http://localhost:8083
-#   Transaction Service   (direct, for debugging) -> http://localhost:8084
-#   Loan Service          (direct, for debugging) -> http://localhost:8085
-#   Notification Service  (direct, for debugging) -> http://localhost:8086
-#   Audit Service         (direct, for debugging) -> http://localhost:8087
+#   API Gateway (the only one a real client should call)  -> http://localhost:2000
+#   Auth Service          (direct, for debugging) -> http://localhost:2001
+#   Account Service       (direct, for debugging) -> http://localhost:2002
+#   Transaction Service   (direct, for debugging) -> http://localhost:2003
+#   Loan Service          (direct, for debugging) -> http://localhost:2004
+#   Notification Service  (direct, for debugging) -> http://localhost:2005
+#   Audit Service         (direct, for debugging) -> http://localhost:2006
 # ════════════════════════════════════════════════════════════════════════════
 
 services:
@@ -86,7 +86,7 @@ services:
       MYSQL_USER: neobank
       MYSQL_PASSWORD: neobank123
     ports:
-      - "3306:3306"
+      - "3310:3306"
     volumes:
       - mysql_auth_data:/var/lib/mysql
     healthcheck:
@@ -197,7 +197,7 @@ services:
       dockerfile: Dockerfile
     container_name: neobank-auth-service
     ports:
-      - "8081:8081"
+      - "2001:2001"
     environment:
       DB_HOST: mysql-auth
       DB_PORT: 3306
@@ -224,7 +224,7 @@ services:
       dockerfile: Dockerfile
     container_name: neobank-account-service
     ports:
-      - "8083:8083"
+      - "2002:2002"
     environment:
       DB_HOST: mysql-account
       DB_PORT: 3306
@@ -244,7 +244,7 @@ services:
       dockerfile: Dockerfile
     container_name: neobank-transaction-service
     ports:
-      - "8084:8084"
+      - "2003:2003"
     environment:
       DB_HOST: mysql-transaction
       DB_PORT: 3306
@@ -252,7 +252,7 @@ services:
       DB_USERNAME: neobank
       DB_PASSWORD: neobank123
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      ACCOUNT_SERVICE_URL: http://account-service:8083
+      ACCOUNT_SERVICE_URL: http://account-service:2002
     depends_on:
       mysql-transaction:
         condition: service_healthy
@@ -270,14 +270,14 @@ services:
       dockerfile: Dockerfile
     container_name: neobank-loan-service
     ports:
-      - "8085:8085"
+      - "2004:2004"
     environment:
       DB_HOST: mysql-loan
       DB_PORT: 3306
       DB_NAME: neobank_loan
       DB_USERNAME: neobank
       DB_PASSWORD: neobank123
-      ACCOUNT_SERVICE_URL: http://account-service:8083
+      ACCOUNT_SERVICE_URL: http://account-service:2002
     depends_on:
       mysql-loan:
         condition: service_healthy
@@ -287,64 +287,68 @@ services:
       - neobank-network
     restart: unless-stopped
 
-  notification-service:
-    build:
-      context: ./notification-service
-      dockerfile: Dockerfile
-    container_name: neobank-notification-service
-    ports:
-      - "8086:8086"
-    environment:
-      MONGO_HOST: mongo-notification
-      MONGO_PORT: 27017
-      MONGO_DB: neobank_notifications
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-    depends_on:
-      mongo-notification:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
-    networks:
-      - neobank-network
-    restart: unless-stopped
+#  notification-service:
+#    build:
+#      context: ./notification-service
+#      dockerfile: Dockerfile
+#    container_name: neobank-notification-service
+#    ports:
+#      - "2005:2005"
+#    environment:
+#      MONGO_HOST: mongo-notification
+#      MONGO_PORT: 27017
+#      MONGO_DB: neobank_notifications
+#      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+#    depends_on:
+#      mongo-notification:
+#        condition: service_healthy
+#      kafka:
+#        condition: service_healthy
+#    networks:
+#      - neobank-network
+#    restart: unless-stopped
 
-  audit-service:
-    build:
-      context: ./audit-service
-      dockerfile: Dockerfile
-    container_name: neobank-audit-service
-    ports:
-      - "8087:8087"
-    environment:
-      MONGO_HOST: mongo-audit
-      MONGO_PORT: 27017
-      MONGO_DB: neobank_audit
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-    depends_on:
-      mongo-audit:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
-    networks:
-      - neobank-network
-    restart: unless-stopped
+#  audit-service:
+#    build:
+#      context: ./audit-service
+#      dockerfile: Dockerfile
+#    container_name: neobank-audit-service
+#    ports:
+#      - "2006:2006"
+#    environment:
+#      MONGO_HOST: mongo-audit
+#      MONGO_PORT: 27017
+#      MONGO_DB: neobank_audit
+#      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+#    depends_on:
+#      mongo-audit:
+#        condition: service_healthy
+#      kafka:
+#        condition: service_healthy
+#    networks:
+#      - neobank-network
+#    restart: unless-stopped
 
   frontend:
+    # // "vite": "^8.0.16"
     image: node:20-alpine
     container_name: neobank-frontend
     working_dir: /app
+
     volumes:
-      - ./frontend:/app
+      - ../neobank-pro-ui:/app
       - frontend_node_modules:/app/node_modules
+
     ports:
       - "3000:3000"
+
     environment:
-      VITE_API_BASE_URL: http://localhost:8080
+      VITE_API_BASE_URL: http://localhost:2000
+
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
     depends_on:
       - api-gateway
-    networks:
-      - neobank-network
 
   api-gateway:
     build:
@@ -352,17 +356,17 @@ services:
       dockerfile: Dockerfile
     container_name: neobank-api-gateway
     ports:
-      - "8080:8080"
+      - "2000:2000"
     environment:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: redis123
       JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
       CORS_ORIGINS: http://localhost:3000
-      AUTH_SERVICE_URL: http://auth-service:8081
-      ACCOUNT_SERVICE_URL: http://account-service:8083
-      TRANSACTION_SERVICE_URL: http://transaction-service:8084
-      LOAN_SERVICE_URL: http://loan-service:8085
+      AUTH_SERVICE_URL: http://auth-service:2001
+      ACCOUNT_SERVICE_URL: http://account-service:2002
+      TRANSACTION_SERVICE_URL: http://transaction-service:2003
+      LOAN_SERVICE_URL: http://loan-service:2004
     depends_on:
       redis:
         condition: service_healthy

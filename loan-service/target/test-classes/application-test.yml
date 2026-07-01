@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+
+  flyway:
+    enabled: false
+
+app:
+  account-service:
+    url: http://localhost:9999
+  loan:
+    interest-rate-percent:
+      PERSONAL: 12.5
+      HOME: 8.5
+      VEHICLE: 9.5
+      EDUCATION: 7.5
+    max-tenure-months: 360
